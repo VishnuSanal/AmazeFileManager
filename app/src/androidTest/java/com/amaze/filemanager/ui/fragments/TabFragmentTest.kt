@@ -49,6 +49,7 @@ import com.amaze.filemanager.test.StoragePermissionHelper
 import com.amaze.filemanager.ui.activities.MainActivity
 import org.awaitility.Awaitility.await
 import org.hamcrest.Matcher
+import org.awaitility.Awaitility.await
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -64,9 +65,6 @@ import java.util.concurrent.TimeUnit
 @Suppress("DEPRECATION")
 @RunWith(AndroidJUnit4::class)
 class TabFragmentTest {
-    @get:Rule
-    val activityRule = ActivityTestRule(MainActivity::class.java)
-
     @Rule
     @JvmField
     val storagePermissionRule: GrantPermissionRule =
@@ -92,19 +90,21 @@ class TabFragmentTest {
      */
     @Test
     fun testFragmentStateSavingDuringDetachment() {
-        activityRule.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        withScenario { scenario ->
+            rotateScreen(scenario)
 
-        // Get the TabFragment
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val activity = activityRule.activity
-            val tabFragment =
-                activity.supportFragmentManager
-                    .findFragmentById(R.id.content_frame) as TabFragment
+            swipeToItem(scenario, 1)
+            awaitTabFragment(scenario)
 
-            // Detach fragment through FragmentManager
-            activity.supportFragmentManager.beginTransaction().apply {
-                tabFragment.fragments.forEach { detach(it) }
-                commit()
+            scenario.onActivity { activity ->
+                val tabFragment =
+                    activity.supportFragmentManager
+                        .findFragmentById(R.id.content_frame) as TabFragment
+
+                activity.supportFragmentManager.beginTransaction().apply {
+                    tabFragment.fragments.firstOrNull { it.isAdded }?.let { detach(it) }
+                    commitNow()
+                }
             }
         }
     }
